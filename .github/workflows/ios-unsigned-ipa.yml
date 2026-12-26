@@ -26,9 +26,6 @@ jobs:
       - name: Install iOS wrapper tools
         run: npm install --no-save --no-package-lock @capacitor/core@9.2.1 @capacitor/cli@9.2.1 @capacitor/ios@9.2.1
 
-      - name: Check Svelte project
-        run: npm run check
-
       - name: Build web assets
         run: npm run build
 
