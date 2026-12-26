@@ -1,0 +1,74 @@
+name: Build iOS IPA
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v7
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install iOS wrapper tools
+        run: npm install --no-save --no-package-lock @capacitor/core@9.2.1 @capacitor/cli@9.2.1 @capacitor/ios@9.2.1
+
+      - name: Check Svelte project
+        run: npm run check
+
+      - name: Build web assets
+        run: npm run build
+
+      - name: Create iOS app project
+        run: npx cap add ios
+
+      - name: Sync web assets into the app
+        run: npx cap sync ios
+
+      - name: Show Xcode version
+        run: xcodebuild -version
+
+      - name: Compile the unsigned iOS app
+        run: >-
+          xcodebuild
+          -project ios/App/App.xcodeproj
+          -scheme App
+          -configuration Release
+          -sdk iphoneos
+          -destination 'generic/platform=iOS'
+          -derivedDataPath "$RUNNER_TEMP/kurosearch-derived-data"
+          CODE_SIGNING_ALLOWED=NO
+          CODE_SIGNING_REQUIRED=NO
+          build
+
+      - name: Package the app for local signing
+        shell: bash
+        run: |
+          set -euo pipefail
+          app_path="$RUNNER_TEMP/kurosearch-derived-data/Build/Products/Release-iphoneos/App.app"
+          ipa_root="$RUNNER_TEMP/kurosearch-ipa"
+          test -d "$app_path"
+          mkdir -p "$ipa_root/Payload"
+          ditto "$app_path" "$ipa_root/Payload/Kurosearch.app"
+          (cd "$ipa_root" && /usr/bin/zip -qry "$GITHUB_WORKSPACE/Kurosearch-unsigned.ipa" Payload)
+
+      - name: Upload unsigned IPA
+        uses: actions/upload-artifact@v7
+        with:
+          name: Kurosearch-unsigned-IPA
+          path: Kurosearch-unsigned.ipa
+          if-no-files-found: error
+          retention-days: 7
