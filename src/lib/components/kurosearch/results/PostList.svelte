@@ -9,7 +9,7 @@
 	import { resultColumns, results } from '#lib/store';
 	import { pushState } from '$app/navigation';
 	import { onMount } from 'svelte';
-	import { arrangeMasonry, getAutomaticColumnCount } from '#lib/logic/masonry';
+	import { getAutomaticColumnCount } from '#lib/logic/masonry';
 
 	interface Props {
 		onsortfilterupdate?: () => void;
@@ -33,7 +33,6 @@
 	});
 
 	let automaticColumns = $derived(getAutomaticColumnCount(containerWidth));
-	let masonryColumns = $derived(arrangeMasonry(results.value.posts, automaticColumns));
 
 	const exitFullscreen = async (index: number) => {
 		fullscreenIndex = undefined;
@@ -114,12 +113,11 @@
 
 <div class="post-list" bind:this={container}>
 	{#if automaticColumns > 1}
-		<ul class="masonry" style="--nr-columns: {automaticColumns}">
-			{#each masonryColumns as column}
-				<li class="masonry-column">
-					{#each column as { post, index } (post.id)}
-						<MosaicPost {post} naturalSize onclick={() => onfullscreen(index)} />
-					{/each}
+		<!-- Row-major grid matches a tablet held horizontally; no vertical masonry reordering. -->
+		<ul class="tablet-grid" style="--nr-columns: {automaticColumns}">
+			{#each results.value.posts as post, index (post.id)}
+				<li>
+					<MosaicPost {post} naturalSize onclick={() => onfullscreen(index)} />
 				</li>
 			{/each}
 		</ul>
@@ -178,17 +176,25 @@
 		grid-auto-rows: calc(min(var(--body-width), 100vw) / 5 / var(--nr-columns));
 	}
 
-	.masonry {
+	.tablet-grid {
 		display: grid;
 		grid-template-columns: repeat(var(--nr-columns), minmax(0, 1fr));
 		align-items: start;
 		gap: var(--small-gap);
 	}
 
-	.masonry-column {
-		display: flex;
-		flex-direction: column;
-		gap: var(--small-gap);
+	.tablet-grid > li {
 		min-width: 0;
+		align-self: start;
+	}
+
+	.tablet-grid :global(.post),
+	.tablet-grid :global(.natural-size) {
+		width: 100%;
+		min-width: 0;
+	}
+
+	.tablet-grid :global(.post-media) {
+		max-width: 100%;
 	}
 </style>

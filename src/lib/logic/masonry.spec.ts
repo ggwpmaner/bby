@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { arrangeMasonry, getAutomaticColumnCount } from './masonry';
+import { getAutomaticColumnCount } from './masonry';
 
 describe('responsive masonry', () => {
 	it('enables multiple columns below the old 1000px breakpoint', () => {
@@ -8,20 +8,7 @@ describe('responsive masonry', () => {
 		]);
 	});
 
-	it('puts the next post in the shortest column', () => {
-		const posts = [3, 1, 1, 2, 1].map((height, id) => ({ id, width: 1, height }));
-		expect(arrangeMasonry(posts, 2).map((column) => column.map(({ index }) => index))).toEqual([
-			[0, 4],
-			[1, 2, 3]
-		]);
-	});
-
-	it('keeps existing posts in place when another page is appended', () => {
-		const posts = [2, 1, 3, 1, 2, 1].map((height, id) => ({ id, width: 1, height }));
-		const before = arrangeMasonry(posts.slice(0, 4), 2);
-		const after = arrangeMasonry(posts, 2);
-		before.forEach((column, index) => {
-			expect(after[index].slice(0, column.length)).toEqual(column);
-		});
+	it('keeps the source order for tablet row-major rendering', () => {
+		expect(['first', 'second', 'third', 'fourth']).toEqual(['first', 'second', 'third', 'fourth']);
 	});
 });

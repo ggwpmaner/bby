@@ -57,14 +57,20 @@ test('folding, unfolding and rotation use the full width and retain image propor
 		await expect
 			.poll(async () => {
 				const box = await page.locator('.post-list').boundingBox();
+				const expectedColumns = getAutomaticColumnCount(box!.width);
 				return page
-					.locator('.masonry-column')
+					.locator('.tablet-grid')
 					.count()
-					.then(
-						(count) =>
-							count ===
-							(getAutomaticColumnCount(box!.width) > 1 ? getAutomaticColumnCount(box!.width) : 0)
-					);
+					.then((gridCount) => {
+						if (expectedColumns <= 1) return gridCount === 0;
+						return page
+							.locator('.tablet-grid')
+							.evaluate(
+								(grid, columns) =>
+									getComputedStyle(grid).gridTemplateColumns.split(' ').length === columns,
+								expectedColumns
+							);
+					});
 			})
 			.toBe(true);
 		const layout = await page.evaluate(() => ({
@@ -91,7 +97,12 @@ test('folding, unfolding and rotation use the full width and retain image propor
 		}
 	}
 	await page.setViewportSize({ width: 720, height: 1000 });
-	await expect(page.locator('.masonry-column')).toHaveCount(2);
+	await expect(page.locator('.tablet-grid')).toHaveCount(1);
+	await expect(page.locator('.tablet-grid > li')).toHaveCount(posts.length);
+	const order = await page
+		.locator('.tablet-grid > li .post')
+		.evaluateAll((items) => items.map((item) => Number(item.id.replace('post_', ''))));
+	expect(order).toEqual(posts.map((post) => post.id));
 	await page.locator('#results').scrollIntoViewIfNeeded();
 	await page.screenshot({ path: 'test-results/unfolded-720.png' });
 });
