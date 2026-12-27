@@ -16,6 +16,7 @@
 	import { keybindSearch } from '#lib/logic/keybinds/keyboard-utils';
 	import { activateSuggestion, fetchCombinedSuggestions } from '#lib/logic/suggestions.svelte';
 	import Loading from '#lib/components/kurosearch/loading/Loading.svelte';
+	import TagCsvImport from '#lib/components/kurosearch/tag-csv-import/TagCsvImport.svelte';
 
 	let showCreateSupertagDialog = $state(false);
 
@@ -53,6 +54,7 @@
 	<KurosearchTitle />
 	<search aria-label="Manage Tags and Search">
 		<Searchbar fetchSuggestions={fetchCombinedSuggestions} onpick={activateSuggestion} />
+		<TagCsvImport />
 		<TextButton
 			id="btn-search"
 			title="Search with the tags above"
@@ -93,5 +95,15 @@
 		align-items: center;
 		gap: var(--grid-gap);
 		padding-inline: var(--small-gap);
+	}
+
+	@media (min-width: 1000px), (horizontal-viewport-segments: 2) {
+		search {
+			padding-inline: var(--grid-gap);
+		}
+
+		:global(.searchbar-container) {
+			max-width: min(760px, 100%);
+		}
 	}
 </style>

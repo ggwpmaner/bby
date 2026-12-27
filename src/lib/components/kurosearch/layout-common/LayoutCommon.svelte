@@ -62,4 +62,11 @@
 		padding-left: max(var(--small-gap), env(safe-area-inset-left));
 		overflow-y: scroll;
 	}
+
+	@media (min-width: 1000px), (horizontal-viewport-segments: 2) {
+		:global(body) {
+			padding-right: env(safe-area-inset-right);
+			padding-left: env(safe-area-inset-left);
+		}
+	}
 </style>

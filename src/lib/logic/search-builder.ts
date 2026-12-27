@@ -1,4 +1,5 @@
 import { getPage, getCount, getPostsUrl } from './api-client/ApiClient';
+import { chunk, POST_TAG_BATCH_SIZE } from './tag-csv';
 import { serializeSearch } from './tag-serialization';
 
 export class SearchBuilder {
@@ -14,6 +15,7 @@ export class SearchBuilder {
 
 	// cached for performance
 	tagString: string | undefined;
+	tagStrings: string[] | undefined;
 
 	// user
 	apiKey: string;
@@ -105,44 +107,47 @@ export class SearchBuilder {
 	}
 
 	async getPage() {
-		this.tagString ||= serializeSearch(
-			this.tags,
-			this.sortProperty,
-			this.sortDirection,
-			this.scoreValue,
-			this.rating,
-			this.scoreComparator,
-			this.blockedContent,
-			this.supertags
-		);
-		return getPage(this.pid, this.tagString, this.apiKey, this.userId);
+		const pages: kurosearch.Post[] = [];
+		for (const tagString of this.getTagStrings()) {
+			pages.push(...(await getPage(this.pid, tagString, this.apiKey, this.userId)));
+		}
+
+		return [...new Map(pages.map((post) => [post.id, post])).values()];
 	}
 
 	async getCount() {
-		this.tagString ||= serializeSearch(
-			this.tags,
-			this.sortProperty,
-			this.sortDirection,
-			this.scoreValue,
-			this.rating,
-			this.scoreComparator,
-			this.blockedContent,
-			this.supertags
-		);
-		return getCount(this.tagString, this.apiKey, this.userId);
+		const counts: number[] = [];
+		for (const tagString of this.getTagStrings()) {
+			counts.push(await getCount(tagString, this.apiKey, this.userId));
+		}
+
+		return counts.reduce((total, count) => total + count, 0);
 	}
 
 	getQuery() {
-		this.tagString ||= serializeSearch(
-			this.tags,
-			this.sortProperty,
-			this.sortDirection,
-			this.scoreValue,
-			this.rating,
-			this.scoreComparator,
-			this.blockedContent,
-			this.supertags
+		return getPostsUrl(0, this.getTagStrings()[0], this.apiKey, this.userId);
+	}
+
+	private getTagStrings() {
+		if (this.tagStrings !== undefined) {
+			return this.tagStrings;
+		}
+
+		const tagBatches = chunk(this.tags, POST_TAG_BATCH_SIZE);
+		const batches = tagBatches.length > 0 ? tagBatches : [[]];
+		this.tagStrings = batches.map((batch) =>
+			serializeSearch(
+				batch,
+				this.sortProperty,
+				this.sortDirection,
+				this.scoreValue,
+				this.rating,
+				this.scoreComparator,
+				this.blockedContent,
+				this.supertags
+			)
 		);
-		return getPostsUrl(0, this.tagString, this.apiKey, this.userId);
+		this.tagString = this.tagStrings[0];
+		return this.tagStrings;
 	}
 }

@@ -1,6 +1,6 @@
 # kurosearch — 可运行项目
 
-这是基于随附 Kurosearch 源码恢复的 SvelteKit 项目，保留原来的界面和功能模块，包括标签搜索/自动补全、标签排除、Supertag、排序、评分与内容等级筛选、分页/无限滚动、帖子详情、收藏、偏好设置和桌面布局。
+这是基于随附 Kurosearch 源码恢复的 SvelteKit 项目，保留原来的界面和功能模块，包括标签搜索/自动补全、标签排除、Supertag、排序、评分与内容等级筛选、分页/无限滚动、帖子详情、收藏、偏好设置和桌面布局。当前版本还支持从 CSV 一次性导入 tag；向 posts 服务请求时，超过 100 个 tag 会拆成每批 100 个请求并合并去重。宽屏或双段视口会自动切换到全宽多列交错布局，适合展开后的 iPhone Duo 内屏。
 
 ## 环境要求
 
@@ -41,6 +41,8 @@ npm run build
 2. 在 GitHub 仓库打开 **Actions → Build iOS IPA → Run workflow**。推送到 `main` 分支也会自动触发构建。
 3. 构建成功后，下载 `Kurosearch-unsigned-IPA` artifact。
 4. 在 Windows 上用 [Sideloadly](https://sideloadly.io/) 输入自己的 Apple ID，为 IPA 侧载签名并安装到 iPhone。首次连接时用 USB 连接设备，并开启 iOS 的开发者模式。
+
+工作流会把构建后的静态资源打包进本地 iOS 工程再编译，产出的是未签名 IPA；没有把线上网页地址直接塞进 WebView。要安装到设备仍需使用自己的 Apple 签名凭据侧载。
 
 此方式适合安装到自己的设备。免费 Apple ID 签名的应用有效期有限，需要重新侧载；付费开发者账号可以延长有效期。修改原生工程、Bundle ID 或 Apple 商店分发设置时，应在 Mac/Xcode 中调整工程；本工作流会在 macOS 云端重建原生工程。
 

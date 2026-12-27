@@ -8,6 +8,7 @@
 	import { clamp } from '#lib/logic/math';
 	import { resultColumns, results } from '#lib/store';
 	import { pushState } from '$app/navigation';
+	import { onMount } from 'svelte';
 
 	interface Props {
 		onsortfilterupdate?: () => void;
@@ -19,6 +20,26 @@
 	let focusIndex = $state<number | undefined>(undefined);
 	let fullscreenIndex = $state<undefined | number>(undefined);
 	let fullscreenCurrentTime = $state<undefined | number>(undefined);
+	let foldableLayout = $state(false);
+
+	onMount(() => {
+		const mediaQueries = [
+			window.matchMedia('(min-width: 1000px)'),
+			window.matchMedia('(horizontal-viewport-segments: 2)')
+		];
+		const updateLayout = () => {
+			foldableLayout = mediaQueries.some((query) => query.matches);
+		};
+		updateLayout();
+		mediaQueries.forEach((query) => query.addEventListener('change', updateLayout));
+		window.addEventListener('resize', updateLayout);
+		return () => {
+			mediaQueries.forEach((query) => query.removeEventListener('change', updateLayout));
+			window.removeEventListener('resize', updateLayout);
+		};
+	});
+
+	let showMasonry = $derived(foldableLayout || resultColumns.value > 1);
 
 	const exitFullscreen = async (index: number) => {
 		fullscreenIndex = undefined;
@@ -95,7 +116,7 @@
 	}}
 />
 
-{#if resultColumns.value === 1}
+{#if !showMasonry}
 	<ul class="single-column">
 		{#each results.value.posts as post, index (post.id)}
 			<li>
@@ -104,7 +125,11 @@
 		{/each}
 	</ul>
 {:else}
-	<ul class="multi-column" style="--nr-columns: {resultColumns.value}; ">
+	<ul
+		class:foldable-masonry={foldableLayout}
+		class="multi-column"
+		style="--nr-columns: {resultColumns.value}; "
+	>
 		{#each results.value.posts as post, index (post.id)}
 			<MosaicPost {post} onclick={() => onfullscreen(index)} />
 		{/each}
@@ -139,5 +164,24 @@
 		gap: var(--small-gap);
 		grid-template-columns: repeat(var(--nr-columns), 1fr);
 		grid-auto-rows: calc(min(var(--body-width), 100vw) / 5 / var(--nr-columns));
+	}
+
+	.foldable-masonry {
+		display: block;
+		columns: 2 260px;
+		column-gap: var(--grid-gap);
+	}
+
+	.foldable-masonry :global(.post) {
+		display: block;
+		height: auto;
+		break-inside: avoid;
+		margin-block-end: var(--grid-gap);
+	}
+
+	.foldable-masonry :global(.post-media) {
+		display: block;
+		height: auto;
+		aspect-ratio: auto;
 	}
 </style>

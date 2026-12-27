@@ -34,4 +34,13 @@
 	main.extra-wide {
 		max-width: 90vw;
 	}
+
+	@media (min-width: 1000px), (horizontal-viewport-segments: 2) {
+		main,
+		main.extra-wide {
+			width: 100%;
+			max-width: none;
+			padding-inline: var(--grid-gap);
+		}
+	}
 </style>
