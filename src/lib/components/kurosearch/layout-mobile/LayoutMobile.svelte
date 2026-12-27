@@ -17,7 +17,10 @@
 
 	<MobileHeader />
 
-	<main class:extra-wide={wideLayoutEnabled.value && page.url.pathname === '/'}>
+	<main
+		class:extra-wide={wideLayoutEnabled.value && page.url.pathname === '/'}
+		class:results-layout={page.url.pathname === '/'}
+	>
 		{@render children()}
 	</main>
 
@@ -35,12 +38,8 @@
 		max-width: 90vw;
 	}
 
-	@media (min-width: 1000px), (horizontal-viewport-segments: 2) {
-		main,
-		main.extra-wide {
-			width: 100%;
-			max-width: none;
-			padding-inline: var(--grid-gap);
-		}
+	main.results-layout {
+		max-width: none;
+		min-width: 0;
 	}
 </style>

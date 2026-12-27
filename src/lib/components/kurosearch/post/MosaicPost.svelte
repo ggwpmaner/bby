@@ -11,9 +11,10 @@
 	interface Props {
 		post: kurosearch.Post;
 		onclick?: () => void;
+		naturalSize?: boolean;
 	}
 
-	let { post, onclick }: Props = $props();
+	let { post, onclick, naturalSize = false }: Props = $props();
 
 	let ratio = $derived(calculateAspectRatio(post.width, post.height));
 	let rows = $derived(
@@ -35,13 +36,21 @@
 <div
 	id={getPostId(post.id)}
 	class="post"
+	class:natural-size={naturalSize}
 	style="grid-row: span {rows};"
 	{onclick}
 	{onkeydown}
 	class:open
 	tabindex="0"
 >
-	<img src={previewSrc} alt="post" class="post-media" tabindex="-1" loading="lazy" />
+	<img
+		src={previewSrc}
+		alt="post"
+		class="post-media"
+		style:aspect-ratio={naturalSize ? ratio : undefined}
+		tabindex="-1"
+		loading="lazy"
+	/>
 	{#if post.type !== 'image'}
 		<span class="type">{post.type === 'video' ? '▶' : 'GIF'}</span>
 	{/if}
@@ -86,5 +95,31 @@
 		padding: var(--tiny-gap);
 		color: white;
 		border-radius: 0 var(--border-radius-small) 0 0;
+	}
+
+	.natural-size {
+		display: block;
+		position: relative;
+		overflow: hidden;
+	}
+
+	.natural-size img {
+		height: auto;
+		max-height: none;
+		object-fit: contain;
+	}
+
+	.natural-size .score,
+	.natural-size .type {
+		position: absolute;
+		bottom: 0;
+	}
+
+	.natural-size .score {
+		right: 0;
+	}
+
+	.natural-size .type {
+		left: 0;
 	}
 </style>

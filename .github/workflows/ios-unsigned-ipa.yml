@@ -29,6 +29,28 @@ jobs:
       - name: Build web assets
         run: npm run build
 
+      - name: Check tag batching and responsive layout
+        run: npx vitest run src/lib/logic/tag-csv.spec.ts src/lib/logic/masonry.spec.ts
+
+      - name: Verify bundled icon assets
+        run: |
+          test -s build/font/codicon.ttf
+          test -s build/font/CODICONS-LICENSE.txt
+
+      - name: Install WebKit for iOS layout regression tests
+        run: npx playwright install webkit
+
+      - name: Verify unfolded layout and icons in WebKit
+        run: npx playwright test --project=webkit --reporter=list
+
+      - name: Upload unfolded layout preview
+        uses: actions/upload-artifact@v7
+        with:
+          name: Unfolded-layout-preview
+          path: test-results/unfolded-720.png
+          if-no-files-found: error
+          retention-days: 7
+
       - name: Create iOS app project
         run: npx cap add ios
 
@@ -58,6 +80,7 @@ jobs:
           app_path="$RUNNER_TEMP/kurosearch-derived-data/Build/Products/Release-iphoneos/App.app"
           ipa_root="$RUNNER_TEMP/kurosearch-ipa"
           test -d "$app_path"
+          test -s "$app_path/public/font/codicon.ttf"
           mkdir -p "$ipa_root/Payload"
           ditto "$app_path" "$ipa_root/Payload/Kurosearch.app"
           (cd "$ipa_root" && /usr/bin/zip -qry "$GITHUB_WORKSPACE/Kurosearch-unsigned.ipa" Payload)

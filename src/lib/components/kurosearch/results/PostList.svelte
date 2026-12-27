@@ -9,6 +9,7 @@
 	import { resultColumns, results } from '#lib/store';
 	import { pushState } from '$app/navigation';
 	import { onMount } from 'svelte';
+	import { arrangeMasonry, getAutomaticColumnCount } from '#lib/logic/masonry';
 
 	interface Props {
 		onsortfilterupdate?: () => void;
@@ -20,26 +21,19 @@
 	let focusIndex = $state<number | undefined>(undefined);
 	let fullscreenIndex = $state<undefined | number>(undefined);
 	let fullscreenCurrentTime = $state<undefined | number>(undefined);
-	let foldableLayout = $state(false);
+	let container: HTMLDivElement;
+	let containerWidth = $state(0);
 
 	onMount(() => {
-		const mediaQueries = [
-			window.matchMedia('(min-width: 1000px)'),
-			window.matchMedia('(horizontal-viewport-segments: 2)')
-		];
-		const updateLayout = () => {
-			foldableLayout = mediaQueries.some((query) => query.matches);
-		};
-		updateLayout();
-		mediaQueries.forEach((query) => query.addEventListener('change', updateLayout));
-		window.addEventListener('resize', updateLayout);
-		return () => {
-			mediaQueries.forEach((query) => query.removeEventListener('change', updateLayout));
-			window.removeEventListener('resize', updateLayout);
-		};
+		const observer = new ResizeObserver(([entry]) => {
+			containerWidth = entry.contentRect.width;
+		});
+		observer.observe(container);
+		return () => observer.disconnect();
 	});
 
-	let showMasonry = $derived(foldableLayout || resultColumns.value > 1);
+	let automaticColumns = $derived(getAutomaticColumnCount(containerWidth));
+	let masonryColumns = $derived(arrangeMasonry(results.value.posts, automaticColumns));
 
 	const exitFullscreen = async (index: number) => {
 		fullscreenIndex = undefined;
@@ -89,8 +83,10 @@
 	};
 
 	const focusPost = async (index: number) => {
-		const postList = document.getElementsByTagName('article');
-		const postElement = postList[index] as HTMLElement;
+		const post = results.value.posts[index];
+		if (!post) return;
+		const postElement = document.getElementById(getPostId(post.id));
+		if (!postElement) return;
 		postElement.scrollIntoView();
 		postElement.focus({ focusVisible: true });
 
@@ -116,25 +112,36 @@
 	}}
 />
 
-{#if !showMasonry}
-	<ul class="single-column">
-		{#each results.value.posts as post, index (post.id)}
-			<li>
-				<SingleColumnPost {post} onfullscreen={(currentTime) => onfullscreen(index, currentTime)} />
-			</li>
-		{/each}
-	</ul>
-{:else}
-	<ul
-		class:foldable-masonry={foldableLayout}
-		class="multi-column"
-		style="--nr-columns: {resultColumns.value}; "
-	>
-		{#each results.value.posts as post, index (post.id)}
-			<MosaicPost {post} onclick={() => onfullscreen(index)} />
-		{/each}
-	</ul>
-{/if}
+<div class="post-list" bind:this={container}>
+	{#if automaticColumns > 1}
+		<ul class="masonry" style="--nr-columns: {automaticColumns}">
+			{#each masonryColumns as column}
+				<li class="masonry-column">
+					{#each column as { post, index } (post.id)}
+						<MosaicPost {post} naturalSize onclick={() => onfullscreen(index)} />
+					{/each}
+				</li>
+			{/each}
+		</ul>
+	{:else if resultColumns.value <= 1}
+		<ul class="single-column">
+			{#each results.value.posts as post, index (post.id)}
+				<li>
+					<SingleColumnPost
+						{post}
+						onfullscreen={(currentTime) => onfullscreen(index, currentTime)}
+					/>
+				</li>
+			{/each}
+		</ul>
+	{:else}
+		<ul class="multi-column" style="--nr-columns: {resultColumns.value}">
+			{#each results.value.posts as post, index (post.id)}
+				<MosaicPost {post} onclick={() => onfullscreen(index)} />
+			{/each}
+		</ul>
+	{/if}
+</div>
 
 {#if fullscreenIndex !== undefined}
 	<FullscreenPost
@@ -146,6 +153,11 @@
 {/if}
 
 <style>
+	.post-list {
+		width: 100%;
+		min-width: 0;
+	}
+
 	.single-column {
 		width: 100%;
 		display: flex;
@@ -166,22 +178,17 @@
 		grid-auto-rows: calc(min(var(--body-width), 100vw) / 5 / var(--nr-columns));
 	}
 
-	.foldable-masonry {
-		display: block;
-		columns: 2 260px;
-		column-gap: var(--grid-gap);
+	.masonry {
+		display: grid;
+		grid-template-columns: repeat(var(--nr-columns), minmax(0, 1fr));
+		align-items: start;
+		gap: var(--small-gap);
 	}
 
-	.foldable-masonry :global(.post) {
-		display: block;
-		height: auto;
-		break-inside: avoid;
-		margin-block-end: var(--grid-gap);
-	}
-
-	.foldable-masonry :global(.post-media) {
-		display: block;
-		height: auto;
-		aspect-ratio: auto;
+	.masonry-column {
+		display: flex;
+		flex-direction: column;
+		gap: var(--small-gap);
+		min-width: 0;
 	}
 </style>

@@ -47,7 +47,7 @@
 </script>
 
 <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
-<article id={getPostId(post.id)} onkeydown={keybinds} class="mixin-primary" tabindex="-1">
+<article id={getPostId(post.id)} onkeydown={keybinds} class="post mixin-primary" tabindex="-1">
 	<SingleColumnMedia {post} {onfullscreen} />
 	<PostDetailsTab {post} />
 </article>

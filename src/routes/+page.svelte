@@ -97,7 +97,7 @@
 		padding-inline: var(--small-gap);
 	}
 
-	@media (min-width: 1000px), (horizontal-viewport-segments: 2) {
+	@media (min-width: 600px) {
 		search {
 			padding-inline: var(--grid-gap);
 		}
