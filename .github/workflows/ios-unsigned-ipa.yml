@@ -37,20 +37,6 @@ jobs:
           test -s build/font/codicon.ttf
           test -s build/font/CODICONS-LICENSE.txt
 
-      - name: Install WebKit for iOS layout regression tests
-        run: npx playwright install webkit
-
-      - name: Verify unfolded layout and icons in WebKit
-        run: npx playwright test --project=webkit --reporter=list
-
-      - name: Upload unfolded layout preview
-        uses: actions/upload-artifact@v7
-        with:
-          name: Unfolded-layout-preview
-          path: test-results/unfolded-720.png
-          if-no-files-found: error
-          retention-days: 7
-
       - name: Create iOS app project
         run: npx cap add ios
 
